@@ -53,7 +53,7 @@ Flujos FigCraft: página C50. Prototipo visual pendiente de aprobación. Notific
 
 ## C51 · Mensajería entre usuarios · implementado en web y Flutter
 
-Fuente visual: [identidad 0.1](../../CargoCare-Flutter/design/visual-identity.md) y [tokens aprobados](../../CargoCare-Flutter/design/design-tokens.json). Página `C51 · Mensajería · catálogo y conversaciones · propuesta` del archivo canónico; catálogo C51-00, antes de las pantallas C51-01–11. Texto y formas editables, con componente e instancia nativos del compositor; sin fotos nuevas ni medios generados.
+Fuente visual: [identidad 0.1](https://github.com/gsanmartindougan/CargoCare-Flutter/blob/main/design/visual-identity.md) y [tokens aprobados](https://github.com/gsanmartindougan/CargoCare-Flutter/blob/main/design/design-tokens.json). Página `C51 · Mensajería · catálogo y conversaciones · propuesta` del archivo canónico; catálogo C51-00, antes de las pantallas C51-01–11. Texto y formas editables, con componente e instancia nativos del compositor; sin fotos nuevas ni medios generados.
 
 | Componente | Propósito, variantes y estados | Responsive, interacción y estilo |
 | --- | --- | --- |
