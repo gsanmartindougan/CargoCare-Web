@@ -1,0 +1,49 @@
+.communications { display: flex; flex-direction: column; height: 100%; min-width: 0; container-type: inline-size; }
+.communications-tabs { flex: 0 0 auto; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.communications-tabs button { min-height: 44px; padding-inline: 8px; border-color: transparent; }
+.communications-tabs button[aria-pressed=true] { color: var(--blue-hover); background: var(--accent-wash); }
+.communications-inbox { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 285px) minmax(0, 1fr); }
+.communications-list { margin: 0; padding: 12px; overflow: auto; border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; }
+.communications-list h2, .communications-thread h2 { font-size: 1rem; margin: 0 0 8px; }
+.communications-rows, .communications-messages, .communications-records { padding: 0; list-style: none; }
+.communications-rows { margin: 12px -6px 0; }
+.communications-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 64px; padding: 6px; border-color: transparent; text-align: start; }
+.communications-row[aria-pressed=true] { background: var(--accent-wash); border-color: transparent; }
+.communications-avatar { display: grid; place-items: center; border-radius: 50%; width: 36px; aspect-ratio: 1; background: var(--accent-wash); color: var(--blue-hover); font-size: .78rem; }
+.communications-preview { min-width: 0; display: grid; gap: 2px; }
+.communications-preview > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.communications-preview > span, .communications-row-meta { color: var(--muted); font-size: .76rem; font-weight: 400; }
+.communications-row-meta { display: grid; justify-items: end; gap: 4px; }
+.communications-count { display: inline-grid; place-items: center; min-width: 20px; min-height: 20px; padding-inline: 4px; border-radius: 20px; background: var(--blue); color: white; }
+.communications-placeholder { display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); }
+.communications-thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+.communications-thread-head { display: flex; gap: 6px; align-items: center; padding: 2px 9px; border-bottom: 1px solid var(--line); }
+.communications-thread-head h2 { margin: 0; overflow-wrap: anywhere; }
+.communications-thread-head button { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
+.communications-thread > :is(p, .error) { margin: 6px 12px; }
+.communications-history { flex: 1; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; background: var(--canvas); padding: 10px 12px; }
+.communications-older { display: block; margin-inline: auto; }
+.communications-messages { display: grid; gap: 8px; margin: 0; }
+.communications-messages li { display: flex; justify-content: flex-start; }
+.communications-messages li[data-own=true] { justify-content: flex-end; }
+.communications-bubble { display: grid; max-width: 87%; min-width: 0; padding: 6px 10px; border-radius: 10px 10px 10px 3px; background: var(--surface); }
+.communications-messages li[data-own=true] .communications-bubble { border-radius: 10px 10px 3px 10px; background: var(--accent-wash); }
+.communications-bubble strong { color: var(--blue-hover); font-size: .76rem; overflow-wrap: anywhere; }
+.communications-bubble p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.communications-bubble time { color: var(--muted); font-size: .7rem; justify-self: end; }
+.communications-mark { align-self: center; min-height: 33px; }
+.communications-composer { display: flex; align-items: flex-end; padding: 8px; gap: 8px; border-top: 1px solid var(--line); }
+.communications-composer textarea { flex: 1; min-width: 0; resize: none; }
+.communications-composer button { min-height: 44px; }
+.communications-thread > details { padding: 6px 12px; overflow: auto; max-height: 35%; }
+.communications-thread details summary { cursor: pointer; color: var(--blue-hover); }
+.communications-directory { overflow: auto; padding: 12px; }
+.communications-records li { padding: 10px 0; border-top: 1px solid var(--line); }
+.communications-form { min-width: 0; }
+.communications-message-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); }
+.communications-unread { margin-inline-start: 8px; color: var(--blue-hover); font-weight: 600; }
+@container (max-width: 600px) {
+  .communications-inbox { grid-template-columns: minmax(0, 1fr); }
+  .communications-placeholder, .communications-inbox[data-thread-open=true] .communications-list { display: none; }
+  .communications-list { border-inline-end: 0; }
+}

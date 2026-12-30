@@ -1,12 +1,7 @@
 node_modules/
 dist/
-*.tsbuildinfo
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
+test-results/
+playwright-report/

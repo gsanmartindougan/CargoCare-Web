@@ -1,0 +1,24 @@
+.inbox-drawer{position:fixed;inset:0 0 0 auto;margin:0;padding:0;border:0;border-inline-start:1px solid var(--line);width:min(760px,100%);height:100dvh;max-width:100%;max-height:100%;color:var(--ink);background:var(--canvas);box-shadow:-16px 0 50px #12284424;animation:inbox-enter .18s ease-out}
+.inbox-drawer[aria-label='Notificaciones']{width:min(440px,100%)}
+.inbox-drawer::backdrop{background:#12243a4d}
+.inbox-frame{display:flex;flex-direction:column;height:100%;min-width:0}
+.inbox-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
+.inbox-header h2{margin:0;font-size:1.15rem}
+.inbox-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.inbox-launchers{display:flex;gap:4px;margin-inline-start:auto}
+.inbox-launchers button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding-inline:8px}
+.inbox-header button{min-width:44px;min-height:44px}
+.inbox-notification-content{padding:0 12px 12px}
+.inbox-notification-content > .heading:has(+ [aria-label='Bandeja de notificaciones']){display:none}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones']{padding:12px;border:0;border-radius:0}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] table{display:block;width:100%}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] tbody{display:grid;gap:0}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] tr{display:grid;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] tr:hover{background:transparent}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] td{display:block;height:auto;padding:2px 6px;border:0;white-space:normal;overflow-wrap:anywhere}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] td::before{display:none}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] td p{margin:4px 0}
+.inbox-notification-content > [aria-label='Bandeja de notificaciones'] td:is([data-label='Fecha'],[data-label='Ubicación']){color:var(--muted);font-size:.8rem}
+@keyframes inbox-enter{from{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.inbox-drawer{animation:none}}
