@@ -1,10 +1,12 @@
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {useInfiniteQuery,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,collection,contactsPath,sameId,spacePath} from './api.js';
 import {communicationsKey,conversationTitleLimit,conversationsPath,conversationPath,messagePage,mergeMessages,notificationsPath,requestsPath,validConversationTitle} from './communications-api.js';
 import {liveQueryOptions as options} from './communications-realtime.js';
 import {navigate} from './navigation.js';
+import {Icon} from './icons.jsx';
 import './communications-inbox.css';
+import './contacts-directory.css';
 
 const views={messages:'Mensajes',contacts:'Contactos',notifications:'Notificaciones'};
 const kinds={direct:'Individual',group:'Grupo',channel:'Canal'};
@@ -244,7 +246,40 @@ function ThreadMembers({conversation,members,account,contacts,action,write,leave
   </details>;
 }
 
+const contactSort=new Intl.Collator('es',{sensitivity:'base'});
+const searchText=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+
+function ContactRows({items,search,busy,onMessage,onRemove}) {
+  if (!items.length) return <p>Aún no tienes contactos.</p>;
+  const term=searchText(search.trim());
+  const groups=new Map();
+  const sorted=[...items].sort((a,b)=>contactSort.compare(a.display_name.trim(),b.display_name.trim()));
+  for(const person of sorted){
+    if (![person.display_name,person.contact_code||''].some(value=>searchText(value).includes(term))) continue;
+    const first=Array.from(person.display_name.trim().normalize('NFC'))[0]||'';
+    const upper=first.toLocaleUpperCase('es');
+    const letter=/\p{L}/u.test(first)?(upper==='Ñ'?upper:searchText(first).toLocaleUpperCase('es')):'#';
+    if (!groups.has(letter)) groups.set(letter,[]);
+    groups.get(letter).push(person);
+  }
+  if (!groups.size) return <p role="status">No se encontraron contactos.</p>;
+  return <div className="contact-groups">{[...groups].map(([letter,people])=><section key={letter}>
+    <h3>{letter}</h3>
+    <ul className="contact-rows">{people.map(person=><li key={person.user_id}>
+      <button type="button" className="contact-row" disabled={busy} aria-label={`Abrir conversación con ${person.display_name}`} title="Abrir conversación" onClick={()=>onMessage(person)}>
+        <span className="communications-avatar" aria-hidden="true">{initials(person.display_name)}</span>
+        <span className="contact-identity"><strong>{person.display_name}</strong>{person.contact_code&&<span>{person.contact_code}</span>}</span>
+        <Icon name="comment"/>
+      </button>
+      <button type="button" className="contact-remove" disabled={busy} aria-label={`Retirar a ${person.display_name} de tus contactos`} title="Retirar contacto" onClick={()=>onRemove(person)}><Icon name="trash"/></button>
+    </li>)}</ul>
+  </section>)}</div>;
+}
+
 function ContactsPage({auth,contacts,requests,account,refresh,open}) {
+  const [search,setSearch]=useState('');
+  const [panel,setPanel]=useState('');
+  const panelId=useId();
   const [method,setMethod]=useState('contact_code');
   const [target,setTarget]=useState('');
   const [found,setFound]=useState(undefined);
@@ -266,40 +301,57 @@ function ContactsPage({auth,contacts,requests,account,refresh,open}) {
       await refresh('contacts','conversations','thread');
     });
   }
-  return <section className="panel communications-directory">
-    <h2>Contactos</h2>
-    {account?.contact_code&&<p>Tu código de contacto: <strong>{account.contact_code}</strong></p>}
-    <ActionError action={action}/>{notice&&<p role="status">{notice}</p>}
-    <form className="fields communications-form" onSubmit={submit}>
-      <fieldset className="fields" disabled={action.busy}>
-        <legend>Solicitar contacto</legend>
-        <label>Identificar por<select value={method} onChange={event=>{setMethod(event.target.value);setTarget('');setFound(undefined);}}><option value="contact_code">Código de contacto</option><option value="email">Correo electrónico</option></select></label>
-        <label>{method==='email'?'Correo electrónico':'Código de contacto'}<input type={method==='email'?'email':'text'} required value={target} onChange={event=>{setTarget(event.target.value);setFound(undefined);}}/></label>
-        {found!==undefined&&<p role="status">{found?.display_name||'No se encontró ese código.'}</p>}
-        <div className="actions">
-          <button className="primary" disabled={!target.trim()}>Enviar solicitud</button>
-          {method==='contact_code'&&<button type="button" disabled={!target.trim()} onClick={()=>change(async()=>{
-            const {user}=await api(`${contactsPath}/lookup`,{...auth,method:'POST',body:{contact_code:target.trim()}});setFound(user);
-          })}>Buscar código</button>}
-        </div>
-      </fieldset>
-    </form>
-    <h3>Solicitudes recibidas</h3>
-    <QueryState query={requests}>{items=>items.length?<ul className="communications-records">{items.map(({id,requester})=><li key={id}>
-      <strong>{requester.display_name}</strong><div className="actions"><button disabled={action.busy} onClick={()=>resolve(id,'accept')}>Aceptar</button><button disabled={action.busy} onClick={()=>resolve(id,'decline')}>Rechazar</button></div>
-    </li>)}</ul>:<p>No hay solicitudes pendientes.</p>}</QueryState>
-    <h3>Agenda de contactos</h3>
-    <QueryState query={contacts}>{items=>items.length?<ul className="communications-records">{items.map(person=><li key={person.user_id}>
-      <strong>{person.display_name}</strong> <span>{person.contact_code}</span><div className="actions">
-        <button disabled={action.busy} onClick={()=>change(async()=>{
-          const {conversation}=await api(conversationsPath,{...auth,method:'POST',body:{kind:'direct',recipient_user_id:person.user_id}});
-          await refresh('conversations');open(conversation.id);
-        })}>Abrir conversación</button>
-        <button disabled={action.busy} onClick={()=>{if(window.confirm(`¿Retirar a ${person.display_name} de tus contactos?`)) change(async()=>{
-          await api(`${contactsPath}/${encodeURIComponent(person.user_id)}/remove`,{...auth,method:'POST'});await refresh('contacts','conversations','thread');
-        });}}>Retirar contacto</button>
+  function message(person) {
+    change(async()=>{
+      const {conversation}=await api(conversationsPath,{...auth,method:'POST',body:{kind:'direct',recipient_user_id:person.user_id}});
+      await refresh('conversations');open(conversation.id);
+    });
+  }
+  function remove(person) {
+    if (!window.confirm(`¿Retirar a ${person.display_name} de tus contactos?`)) return;
+    change(async()=>{
+      await api(`${contactsPath}/${encodeURIComponent(person.user_id)}/remove`,{...auth,method:'POST'});
+      await refresh('contacts','conversations','thread');
+    });
+  }
+  const pending=requests.data?.length||0;
+  return <section className="panel communications-directory contact-directory" aria-label="Agenda de contactos">
+    <header className="contact-heading">
+      <h2>Agenda de contactos</h2>
+      <div className="contact-tools">
+        <button type="button" aria-expanded={panel==='add'} aria-controls={`${panelId}-add`} onClick={()=>setPanel(panel==='add'?'':'add')}><Icon name="plus"/>Añadir contacto</button>
+        <button type="button" aria-expanded={panel==='incoming'} aria-controls={`${panelId}-incoming`} onClick={()=>setPanel(panel==='incoming'?'':'incoming')}>Solicitudes recibidas{pending>0&&<span className="communications-count">{pending}</span>}</button>
       </div>
-    </li>)}</ul>:<p>No hay contactos.</p>}</QueryState>
+    </header>
+    <label className="contact-search">
+      <Icon name="search"/>
+      <input type="search" aria-label="Buscar contactos" placeholder="Buscar por nombre o código" value={search} onChange={event=>setSearch(event.target.value)}/>
+    </label>
+    <ActionError action={action}/>{notice&&<p role="status">{notice}</p>}
+    <div id={`${panelId}-add`} className="contact-secondary" hidden={panel!=='add'}>
+      {account?.contact_code&&<p>Tu código de contacto: <strong>{account.contact_code}</strong></p>}
+      <form className="fields communications-form" onSubmit={submit}>
+        <fieldset className="fields" disabled={action.busy}>
+          <legend>Solicitar contacto</legend>
+          <label>Identificar por<select value={method} onChange={event=>{setMethod(event.target.value);setTarget('');setFound(undefined);}}><option value="contact_code">Código de contacto</option><option value="email">Correo electrónico</option></select></label>
+          <label>{method==='email'?'Correo electrónico':'Código de contacto'}<input type={method==='email'?'email':'text'} required value={target} onChange={event=>{setTarget(event.target.value);setFound(undefined);}}/></label>
+          {found!==undefined&&<p role="status">{found?.display_name||'No se encontró ese código.'}</p>}
+          <div className="actions">
+            <button className="primary" disabled={!target.trim()}>Enviar solicitud</button>
+            {method==='contact_code'&&<button type="button" disabled={!target.trim()} onClick={()=>change(async()=>{
+              const {user}=await api(`${contactsPath}/lookup`,{...auth,method:'POST',body:{contact_code:target.trim()}});setFound(user);
+            })}>Buscar código</button>}
+          </div>
+        </fieldset>
+      </form>
+    </div>
+    <div id={`${panelId}-incoming`} className="contact-secondary" hidden={panel!=='incoming'}>
+      <QueryState query={requests}>{items=>items.length?<ul className="contact-requests">{items.map(({id,requester})=><li key={id}>
+        <span className="communications-avatar" aria-hidden="true">{initials(requester.display_name)}</span>
+        <strong>{requester.display_name}</strong><div className="actions"><button disabled={action.busy} onClick={()=>resolve(id,'accept')}>Aceptar</button><button disabled={action.busy} onClick={()=>resolve(id,'decline')}>Rechazar</button></div>
+      </li>)}</ul>:<p>No hay solicitudes pendientes.</p>}</QueryState>
+    </div>
+    <QueryState query={contacts}>{items=><ContactRows items={items} search={search} busy={action.busy} onMessage={message} onRemove={remove}/>}</QueryState>
   </section>;
 }
 

@@ -101,6 +101,7 @@ test('contact and message writes read back, and socket changes refresh the activ
     });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/communications-view`);
     await page.getByRole('button',{name:'Contactos',exact:true}).click();
+    await page.getByRole('button',{name:/Solicitudes recibidas/}).click();
     await page.getByText('No hay solicitudes pendientes.').waitFor();
     const socket=await authenticated;
     incoming=[request];

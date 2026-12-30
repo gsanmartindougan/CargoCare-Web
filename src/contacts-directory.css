@@ -1,0 +1,29 @@
+.contact-directory.panel { margin: 0; min-height: 0; border: 0; border-radius: 0; box-shadow: none; padding: 14px; }
+.contact-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.contact-heading h2 { margin: 0; }
+.contact-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.contact-tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; border-color: transparent; background: transparent; }
+.contact-tools button[aria-expanded=true] { color: var(--blue-hover); background: var(--accent-wash); }
+.contact-search { position: relative; display: block; margin-block: 10px 12px; }
+.contact-search > .icon { position: absolute; inset-block-start: 50%; inset-inline-start: 10px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.contact-search > input[type="search"] { width: 100%; min-width: 0; min-height: 44px; padding-inline-start: 36px; }
+.contact-secondary { padding: 10px 12px; margin-block-end: 14px; border-radius: 8px; background: var(--canvas); overflow-wrap: anywhere; }
+.contact-secondary > p:first-child { margin-block-start: 0; }
+.contact-secondary .fields { padding: 0; gap: 8px; }
+.contact-secondary fieldset { min-inline-size: 0; }
+.contact-secondary :is(input, select) { min-width: 0; }
+.contact-groups h3 { margin: 0; padding: 4px 8px; background: var(--canvas); color: var(--muted); font-size: .82rem; }
+.contact-groups section + section { margin-block-start: 10px; }
+.contact-rows, .contact-requests { padding: 0; margin: 0; list-style: none; }
+.contact-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border-bottom: 1px solid var(--line); }
+.contact-rows button { border-color: transparent; background: transparent; }
+.contact-rows button:focus-visible { outline-offset: -2px; }
+.contact-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 54px; text-align: start; padding: 4px 8px; }
+.contact-row > .icon { color: var(--blue-hover); }
+.contact-identity { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.contact-identity > span { color: var(--muted); font-size: .8rem; }
+.contact-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--muted); }
+.contact-requests > li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-block: 6px; }
+.contact-requests > li + li { border-top: 1px solid var(--line); }
+.contact-requests .actions { margin-inline-start: auto; }
+.contact-requests button { min-height: 44px; }

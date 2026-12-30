@@ -7,13 +7,13 @@ import {Icon} from './icons.jsx';
 import {Tasks} from './tasks.jsx';
 import {ProjectMembers} from './project-members.jsx';
 import {GlobalSearch,Today,taskResultLink} from './discovery.jsx';
-import {Account,AccessExtras} from './account.jsx';
+import {Account,AccessExtras,useProfilePhoto} from './account.jsx';
 import {WorkspaceAdmin} from './workspace-admin.jsx';
 import {ProjectDetails} from './project-detail.jsx';
 import {Communications} from './communications.jsx';
 import {useSessionRealtime} from './communications-realtime.js';
 import {PersonalNotes} from './personal-notes.jsx';
-import {Overview} from './overview.jsx';
+import {Notifications} from './overview.jsx';
 import {ServiceStatus} from './service-status.jsx';
 import {InboxDrawer,InboxLaunchers} from './inbox-drawer.jsx';
 import './styles.css';
@@ -91,6 +91,9 @@ function Dashboard({token,onLogout}) {
   const profile=useQuery({queryKey:['me'],queryFn:({signal})=>api('/v1/me',{token,signal})});
   const spaces=useQuery({queryKey:['spaces'],enabled:!personal,queryFn:({signal})=>collection(spacesPath,'workspaces',{token,signal})});
   const account=profile.data?.user;
+  const {image:avatarPhoto}=useProfilePhoto(token,Boolean(account?.profile_photo_url));
+  const accountName=account?.display_name?.trim();
+  const initials=accountName?.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('es');
   useSessionRealtime(token,!!account&&(!!inbox||view.module==='admin'));
   const remember=account ? `cargocare.space.${account.id}` : '';
   const id=resolveSpace(spaces.data||[],view.space,remember ? localStorage.getItem(remember) : '');
@@ -120,9 +123,16 @@ function Dashboard({token,onLogout}) {
     <div className="brand"><b>CC</b>CargoCare</div>
     {!personal&&<label className="workspace">Espacio<select aria-label="Espacio" value={id} disabled={!spaces.data?.length} onChange={e=>go({space:e.target.value})}><option value="" disabled>Seleccionar espacio</option>{spaces.data?.map(item=><option key={item.id} value={item.id}>{item.name}{item.archived_at?' (archivado)':''}</option>)}</select></label>}
     <button type="button" className="mobile-toggle" aria-expanded={menu} aria-controls="main-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?'close':'menu'}/> Menú</button>
-    <nav id="main-nav" data-open={menu} aria-label="Módulos">{Object.entries(routes).map(([module,name])=><a key={module} aria-current={module===view.module?'page':undefined} aria-haspopup={Object.hasOwn(inboxTitles,module)?'dialog':undefined} href={navigate(location,{module,space:id})} onClick={e=>{if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(account&&Object.hasOwn(inboxTitles,module))setOpenInbox(module);else go({module,space:id});setMenu(false);}}><Icon name={navIcons[module]||module}/> {module==='personal'?'Personal':name}</a>)}</nav>
-    <div className="account"><strong>{account?.display_name || 'Cuenta'}</strong><button type="button" disabled={loggingOut} onClick={logout}><Icon name="logout"/> Cerrar sesión</button></div>
-  </aside><div className="body"><header className="topbar"><span>{personal?'CargoCare':space?.name || 'CargoCare'}</span><span aria-hidden="true"> / </span><strong>{routes[view.module]}</strong>{account&&<InboxLaunchers onOpen={setOpenInbox}/>}</header>
+    <nav id="main-nav" data-open={menu} aria-label="Módulos">{Object.entries(routes).filter(([module])=>!['account','service','notes'].includes(module)&&!Object.hasOwn(inboxTitles,module)).map(([module,name])=><a key={module} aria-current={module===view.module?'page':undefined} href={navigate(location,{module,space:id})} onClick={e=>{if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go({module,space:id});setMenu(false);}}><Icon name={navIcons[module]||module}/> {module==='personal'?'Personal':name}</a>)}</nav>
+    <footer className="account">
+      <a className="account-profile" href={navigate(location,{module:'account'})} aria-current={view.module==='account'?'page':undefined} aria-label={accountName?`Mi cuenta: ${accountName}`:'Mi cuenta'} title={accountName||'Mi cuenta'} onClick={e=>{if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go({module:'account'});setMenu(false);}}><span className="account-avatar" aria-hidden="true">{avatarPhoto?<img src={avatarPhoto} alt=""/>:initials||<Icon name="members"/>}</span><strong className="account-name">{accountName||'Mi cuenta'}</strong></a>
+      <div className="account-shortcuts">
+        {account&&<InboxLaunchers onOpen={setOpenInbox}/>}
+        <a href={navigate(location,{module:'notes'})} aria-label="Notas" title="Notas" aria-current={view.module==='notes'?'page':undefined} onClick={e=>{if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go({module:'notes'});setMenu(false);}}><Icon name="edit"/></a>
+        <button type="button" disabled={loggingOut} aria-label="Cerrar sesión" title="Cerrar sesión" onClick={logout}><Icon name="logout"/></button>
+      </div>
+    </footer>
+  </aside><div className="body"><header className="topbar"><span>{personal?'CargoCare':space?.name || 'CargoCare'}</span><span aria-hidden="true"> / </span><strong>{routes[view.module]}</strong></header>
   <main className="page">{logoutError&&<p role="alert" className="error">{logoutError}</p>}
     {view.module==='service'?<ServiceStatus/>:profile.isError||!personal&&spaces.isError ? <><p className="error" role="alert">{(profile.error||spaces.error).message}</p><button onClick={()=>{profile.refetch();if(!personal)spaces.refetch();}}>Reintentar</button></> :
     personal ? (profile.isPending?<p role="status">Cargando cuenta…</p>:legacyInbox?null:AccountView?<AccountView token={token} account={account}/>:view.module==='today'?<Today token={token} onTask={item=>go(taskResultLink(item))}/>:view.module==='search'?<GlobalSearch token={token} onTask={item=>go(taskResultLink(item))} onProject={item=>go({module:'projects',space:item.workspace_id,project:item.subject_id||''})}/>:<Tasks key="personal" token={token} account={account} view={view} go={go}/>) :
@@ -130,7 +140,7 @@ function Dashboard({token,onLogout}) {
     view.module==='projects' ? <Projects key={id} query={projects} token={token} space={space} account={account} projectId={view.project} onDetail={project=>go({project})} onOpen={project=>go({module:'tasks',project})}/> :
     <Tasks key={id} token={token} space={space} account={account} projects={projects} view={view} go={go}/>}
   </main></div>{account&&inbox&&<InboxDrawer key={inbox} title={inboxTitles[inbox]} onClose={closeInbox}>
-    {inbox==='communications'?<Communications token={token} account={account} onNavigate={navigateFromInbox}/>:<div className="inbox-notification-content"><Overview token={token} account={account} initialView="notifications" onNavigate={navigateFromInbox}/></div>}
+    {inbox==='communications'?<Communications token={token} account={account} onNavigate={navigateFromInbox}/>:<div className="inbox-notification-content"><Notifications token={token} account={account} showHeading={false} onNavigate={navigateFromInbox}/></div>}
   </InboxDrawer>}</div>;
 }
 

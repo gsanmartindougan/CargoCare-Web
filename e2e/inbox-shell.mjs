@@ -45,8 +45,13 @@ test('global inboxes retain the underlying route and support both legacy URLs',a
       const reply=json=>route.fulfill({json});
       const conversation={id:'thread',kind:'direct',title:peer.display_name,can_send:true,unread_count:1,last_message:messages.at(-1)};
       if(req.headers().authorization==='Bearer inbox-fixture') switch(`${method} ${pathname}`) {
-        case 'GET /v1/me': return reply({user:{id:'self',display_name:'Usuario de pruebas'}});
+        case 'GET /v1/me': return reply({user:{id:'self',display_name:'Usuario de pruebas',profile_photo_url:'/v1/me/profile-photo'}});
+        case 'GET /v1/me/profile-photo': return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR4kAAAAASUVORK5CYII=','base64')});
+        case 'GET /v1/auth/totp': return reply({enabled:false});
+        case 'POST /v1/auth/logout': return reply({status:'logged_out'});
         case 'GET /v1/dashboard/today': return reply({tasks:[]});
+        case 'GET /v1/notes': return reply({notes:[]});
+        case 'GET /v1/notes/folders': return reply({folders:[]});
         case 'POST /v1/realtime/ticket': return reply({ticket:'inbox-ticket'});
         case 'GET /v1/conversations': return reply({conversations:[conversation]});
         case 'GET /v1/contacts': return reply({contacts:[peer]});
@@ -64,6 +69,7 @@ test('global inboxes retain the underlying route and support both legacy URLs',a
       unexpected.push(`${method} ${pathname}`);return route.abort();
     });
     await page.goto(`${base}/hoy`);
+    await page.waitForFunction(()=>document.querySelector('.account-avatar img')?.naturalWidth>0);
     const launch=page.getByRole('button',{name:'Mensajes',exact:true});
     await launch.click();
     const chat=page.getByRole('dialog',{name:'Mensajes y contactos'});
@@ -91,13 +97,21 @@ test('global inboxes retain the underlying route and support both legacy URLs',a
     await page.keyboard.press('Escape');
     await chat.waitFor({state:'hidden'});
     assert.equal(await launch.evaluate(el=>el===document.activeElement),true);
-    await page.locator('.inbox-launchers').getByRole('button',{name:'Notificaciones'}).click();
+    const footer=page.getByRole('complementary').locator('footer');
+    const bell=footer.getByRole('button',{name:'Notificaciones',exact:true});
+    await bell.click();
     const notifications=page.getByRole('dialog',{name:'Notificaciones'});
     await notifications.getByText('Aviso inicial',{exact:true}).waitFor();
+    assert.equal(await notifications.getByRole('navigation',{name:'Resumen'}).count(),0);
+    assert.equal(await notifications.getByRole('searchbox').count(),0);
+    assert.equal(await notifications.getByRole('heading',{name:'Notificaciones',exact:true}).count(),1);
     await notifications.getByRole('button',{name:'Marcar como leída',exact:true}).click();
     await notifications.getByText('0 sin leer',{exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname,'/hoy');
-    assert.equal(await notifications.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+    assert.equal((await notifications.boundingBox()).width,320);
+    assert.equal(await notifications.locator('.inbox-body').evaluate(el=>el.scrollWidth>el.clientWidth),false);
+    await notifications.getByRole('button',{name:'Cerrar panel'}).click();
+    assert.equal(await bell.evaluate(el=>el===document.activeElement),true);
     await page.goto(`${base}/mensajes`);
     await chat.getByText('Respuesta móvil',{exact:true}).waitFor();
     await page.goto(`${base}/notificaciones`);
@@ -105,6 +119,33 @@ test('global inboxes retain the underlying route and support both legacy URLs',a
     await notifications.getByRole('button',{name:'Cerrar panel'}).click();
     await page.getByRole('heading',{name:'Hoy',exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname,'/hoy');
+    const messagesButton=footer.getByRole('button',{name:'Mensajes',exact:true});
+    const avatar=footer.getByRole('link',{name:/Mi cuenta/});
+    const logout=footer.getByRole('button',{name:'Cerrar sesión',exact:true});
+    const notes=footer.getByRole('link',{name:'Notas',exact:true});
+    for (const width of [320,860,861,1440]) {
+      await page.setViewportSize({width,height:840});
+      for (const control of [bell,messagesButton,avatar,notes,logout]) {
+        const box=await control.boundingBox();
+        assert.ok(box&&box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=width);
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    }
+    await page.setViewportSize({width:320,height:560});
+    await page.getByRole('button',{name:'Menú'}).click();
+    await page.getByRole('navigation',{name:'Módulos'}).getByRole('link',{name:'Buscar'}).click();
+    await page.getByRole('heading',{name:'Buscar',exact:true}).waitFor();
+    await page.getByRole('searchbox').waitFor();
+    assert.equal(new URL(page.url()).pathname,'/buscar');
+    await notes.click();
+    await page.getByRole('heading',{name:'Notas personales'}).waitFor();
+    await avatar.click();
+    assert.equal(new URL(page.url()).pathname,'/cuenta');
+    await page.getByRole('heading',{name:'Mi cuenta'}).waitFor();
+    await logout.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('cargocare.session')),null);
     assert.equal(writes.length,2);
     assert.equal(writes[0].body,'Respuesta móvil');
     assert.match(writes[0].client_request_id,/^[\da-f-]{36}$/);

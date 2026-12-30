@@ -26,9 +26,9 @@ export function InboxDrawer({title,onClose,children}) {
 
 export function InboxLaunchers({onOpen}) {
   return <div className="inbox-launchers">
-    <button type="button" className="text-button" aria-haspopup="dialog" onClick={()=>onOpen('communications')}><Icon name="comment"/> Mensajes</button>
-    <button type="button" className="text-button" aria-haspopup="dialog" onClick={()=>onOpen('overview')}>
-      <svg className="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg> Notificaciones
+    <button type="button" aria-label="Notificaciones" title="Notificaciones" aria-haspopup="dialog" onClick={()=>onOpen('overview')}>
+      <svg className="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
     </button>
+    <button type="button" aria-label="Mensajes" title="Mensajes" aria-haspopup="dialog" onClick={()=>onOpen('communications')}><Icon name="comment"/></button>
   </div>;
 }

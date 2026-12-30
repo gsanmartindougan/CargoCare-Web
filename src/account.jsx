@@ -202,21 +202,22 @@ async function photoRequest(token,options) {
   return response;
 }
 
+export function useProfilePhoto(token,hasPhoto) {
+  const query=useQuery({queryKey:['profile-photo',token],enabled:hasPhoto,
+    queryFn:async({signal})=>(await photoRequest(token,{signal})).blob()});
+  const [image,setImage]=useState('');
+  useEffect(()=>{
+    const url=hasPhoto&&query.data?URL.createObjectURL(query.data):'';
+    setImage(url);
+    return ()=>{if(url)URL.revokeObjectURL(url);};
+  },[hasPhoto,query.data]);
+  return {image:hasPhoto?image:'',imageError:hasPhoto?query.error?.message:''};
+}
+
 function Photo({token,hasPhoto,reload}) {
   const action=useAction();
-  const [version,setVersion]=useState(0);
-  const [image,setImage]=useState('');
-  const [imageError,setImageError]=useState('');
-  useEffect(()=>{
-    setImage('');setImageError('');
-    if(!hasPhoto)return;
-    const controller=new AbortController();
-    let url;
-    photoRequest(token,{signal:controller.signal}).then(response=>response.blob()).then(blob=>{
-      if(!controller.signal.aborted){url=URL.createObjectURL(blob);setImage(url);}
-    }).catch(error=>{if(!controller.signal.aborted)setImageError(error.message);});
-    return ()=>{controller.abort();if(url)URL.revokeObjectURL(url);};
-  },[token,hasPhoto,version]);
+  const client=useQueryClient();
+  const {image,imageError}=useProfilePhoto(token,hasPhoto);
   return <section className="fields" style={compactFields}><h2>Foto de perfil</h2>
     {image&&hasPhoto&&<img src={image} alt="Foto de perfil" width="96" height="96" style={{objectFit:'cover',borderRadius:'50%'}}/>}
     {imageError&&<p role="alert" className="error">{imageError}</p>}
@@ -224,14 +225,14 @@ function Photo({token,hasPhoto,reload}) {
       const file=fields.get('file');
       if(!file?.size||file.size>10*1024*1024||!(/\.(jpe?g|png|webp)$/i.test(file.name)))throw new Error('Elige una imagen JPEG, PNG o WebP de hasta 10 MiB.');
       await photoRequest(token,{method:'PUT',body:fields});
-      form.reset();await reload();setVersion(v=>v+1);
+      form.reset();await reload();await client.invalidateQueries({queryKey:['profile-photo',token]});
       return 'Foto guardada.';
     })}>
       <label>Elegir imagen<input name="file" type="file" accept="image/jpeg,image/png,image/webp,.jpeg,.jpg,.png,.webp" required/></label>
       <button disabled={action.busy}>Guardar foto</button>
     </form>
     {hasPhoto&&<button type="button" disabled={action.busy} onClick={()=>action.run(async()=>{
-      await api(`${photo}/delete`,{method:'POST',token});await reload();return 'Foto eliminada.';
+      await api(`${photo}/delete`,{method:'POST',token});await reload();client.removeQueries({queryKey:['profile-photo',token]});return 'Foto eliminada.';
     })}>Eliminar foto</button>}
     <Feedback {...action}/>
   </section>;

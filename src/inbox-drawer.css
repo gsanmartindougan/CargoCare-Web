@@ -5,11 +5,8 @@
 .inbox-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
 .inbox-header h2{margin:0;font-size:1.15rem}
 .inbox-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-.inbox-launchers{display:flex;gap:4px;margin-inline-start:auto}
-.inbox-launchers button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding-inline:8px}
 .inbox-header button{min-width:44px;min-height:44px}
 .inbox-notification-content{padding:0 12px 12px}
-.inbox-notification-content > .heading:has(+ [aria-label='Bandeja de notificaciones']){display:none}
 .inbox-notification-content > [aria-label='Bandeja de notificaciones']{padding:12px;border:0;border-radius:0}
 .inbox-notification-content > [aria-label='Bandeja de notificaciones'] table{display:block;width:100%}
 .inbox-notification-content > [aria-label='Bandeja de notificaciones'] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

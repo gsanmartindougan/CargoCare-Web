@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "test:e2e": "npm run build && node --test --test-concurrency=1 e2e/account.mjs e2e/note-attachments.mjs e2e/overview.mjs e2e/panel.mjs e2e/personal-notes.mjs e2e/personal.mjs e2e/project-detail.mjs e2e/project-members.mjs e2e/project-settings.mjs e2e/service-status.mjs e2e/task-results.mjs e2e/workspace-admin.mjs"
+    "test:e2e": "npm run build && node --test --test-concurrency=1 e2e/account.mjs e2e/inbox-shell.mjs e2e/note-attachments.mjs e2e/overview.mjs e2e/panel.mjs e2e/personal-notes.mjs e2e/personal.mjs e2e/project-detail.mjs e2e/project-members.mjs e2e/project-settings.mjs e2e/service-status.mjs e2e/task-results.mjs e2e/workspace-admin.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.0",

@@ -27,7 +27,7 @@ export function Overview({token,account,space,onNavigate=openRoute,initialView='
   </>;
 }
 
-function Notifications({token,account,onNavigate}) {
+export function Notifications({token,account,onNavigate=openRoute,showHeading=true}) {
   const client=useQueryClient();
   const key=communicationsKey(token,'notifications');
   const query=useQuery({queryKey:key,queryFn:({signal})=>api(inbox,{token,signal}),...liveQueryOptions});
@@ -40,7 +40,7 @@ function Notifications({token,account,onNavigate}) {
     return ()=>clearTimeout(timer);
   },[next,query.refetch]);
   const data=query.data;
-  return <><div className="heading"><h1>Notificaciones</h1></div><section className="panel fields" aria-label="Bandeja de notificaciones">
+  return <>{showHeading&&<div className="heading"><h1>Notificaciones</h1></div>}<section className="panel fields" aria-label="Bandeja de notificaciones">
     {query.isPending&&<p role="status">Cargando notificaciones…</p>}
     {query.isError&&<p role="alert" className="error">{query.error.message}</p>}
     {mark.isError&&<p role="alert" className="error">{mark.error.message}</p>}

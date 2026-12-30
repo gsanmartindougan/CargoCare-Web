@@ -146,17 +146,40 @@ button.primary:hover:not(:disabled), a.primary:hover { background: var(--blue-ho
 }
 .account {
   margin-block-start: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
   padding: 14px 0 0;
   border-top: 1px solid #31425f;
   color: #e2e9f5;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.sidebar nav + .account { margin-block-start: auto; }
-.account small { display: block; color: #c1cde0; }
-.account a, .account button { color: inherit; }
-.account button { border-color: #607797; background: transparent; }
-.account button:hover:not(:disabled) { background: var(--nav-control); }
+.inbox-launchers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); gap: 6px; }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: #fff; }
+.account :is(a, button) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #607797;
+  border-radius: var(--radius);
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+}
+.account :is(a, button):hover:not(:disabled) { background: var(--nav-control); }
+.account .account-profile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-color: transparent; }
+.account .account-profile:hover { border-color: #607797; }
+.account-avatar { display: grid; place-items: center; flex: 0 0 72px; height: 72px; border-radius: 50%; background: #394668; font-size: 23px; font-weight: 750; }
+.account-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.account-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+.account-shortcuts .inbox-launchers { display: contents; }
+.account-shortcuts :is(a,button) { border-color: transparent; }
+.account-shortcuts a[aria-current='page'] { background: var(--nav-control); }
+.account-profile[aria-current='page'] { box-shadow: inset 0 0 0 1px currentColor; }
 
 .body { min-width: 0; }
 .topbar {
@@ -359,7 +382,6 @@ select, .workspace select {
 .brand b { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #dac8ff; color: #322054; font-size: 13px; letter-spacing: -.05em; }
 .sidebar nav a { transition: background-color 150ms ease, color 150ms ease; }
 .sidebar nav a[aria-current="page"] { color: #f2eaff; }
-.account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .topbar { justify-content: flex-start; gap: 9px; }
 .topbar strong { border-radius: 6px; padding: 3px 8px; color: var(--blue-hover); background: var(--accent-wash); }
 .heading h1 { font-weight: 780; letter-spacing: -.045em; }
@@ -469,7 +491,6 @@ button:not(.primary):hover:not(:disabled) { border-color: var(--blue); }
   }
   .sidebar nav a { padding-inline: 8px; }
   .account { grid-column: 1 / -1; padding-block: 5px; }
-  .account button { min-height: 44px; }
   .topbar { min-height: 0; padding-block: 7px; background: var(--canvas); font-size: 12px; }
   .page { padding-block-start: 15px; }
   .heading { margin-block-end: 14px; }
